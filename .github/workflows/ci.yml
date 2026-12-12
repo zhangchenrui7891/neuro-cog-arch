@@ -1,0 +1,37 @@
+name: Build & Cloud Ablation (C++20)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'Number of random seeds'
+        required: false
+        default: '3'
+      epochs:
+        description: 'Epochs per task'
+        required: false
+        default: '16'
+
+jobs:
+  build-and-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure & Build (C++20)
+        run: |
+          cmake -S . -B build
+          cmake --build build -j2
+
+      - name: Run Continual Learning & Ablation Suite
+        run: ./build/neuro_cog_arch --epochs ${{ github.event.inputs.epochs || '16' }} --steps 85 --seeds ${{ github.event.inputs.seeds || '1' }} --out results_ci
+
+      - name: Upload Results Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuro-cog-arch-results
+          path: |
+            results_ci/*.csv
+            results_ci/*.json
